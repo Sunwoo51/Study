@@ -1,0 +1,684 @@
+# =============================================================================
+# 광폭압연 공정 온톨로지 (CRM Manufacturing Ontology)
+# 도메인  : 동국산업 #2CRM 냉간압연 공정
+# 버전    : v0.1
+# 작성일  : 2026-06-05
+# 데이터  : MES (Oracle) + CMMS (Oracle) + ICS (MSSQL)
+# 표준    : ISA-95/IEC 62264, SSN/SOSA (W3C), ISO 13306, PROV-O, SKOS
+# =============================================================================
+
+# ── 네임스페이스 선언 ──────────────────────────────────────────────────────────
+
+@prefix :       <http://dasomx.com/ontology/crm#> .
+@prefix owl:    <http://www.w3.org/2002/07/owl#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+@prefix dcterms:<http://purl.org/dc/terms/> .
+@prefix skos:   <http://www.w3.org/2004/02/skos/core#> .
+@prefix prov:   <http://www.w3.org/ns/prov#> .
+@prefix sosa:   <http://www.w3.org/ns/sosa/> .
+@prefix ssn:    <http://www.w3.org/ns/ssn/> .
+@prefix time:   <http://www.w3.org/2006/time#> .
+
+# ── 온톨로지 메타데이터 ───────────────────────────────────────────────────────
+
+<http://dasomx.com/ontology/crm>
+    a owl:Ontology ;
+    dcterms:title        "광폭압연 공정 온톨로지 (CRM Ontology)" ;
+    dcterms:description  "동국산업 #2CRM 냉간압연 공정의 MES/CMMS/ICS 데이터 통합 온톨로지" ;
+    dcterms:creator      "다솜엑스" ;
+    dcterms:created      "2026-06-05"^^xsd:date ;
+    owl:versionInfo      "v0.1" .
+
+
+# =============================================================================
+# 1. 클래스 (Classes)
+# =============================================================================
+
+# ── 1-1. 코일 (MES: PM_COIL_MAST) ────────────────────────────────────────────
+
+:Coil
+    a owl:Class ;
+    rdfs:label    "코일"@ko , "Coil"@en ;
+    rdfs:comment  "냉간압연 공정의 처리 단위. PM_COIL_MAST 테이블 1행 = Individual 1개."@ko ;
+    # ISA-95: MaterialLot 개념에 대응
+    prov:Entity   owl:Thing .   # 코일은 PROV 엔티티 (계보 추적 가능)
+
+
+# ── 1-2. 설비 (CMMS: FACTB92) ────────────────────────────────────────────────
+
+:Equipment
+    a owl:Class ;
+    rdfs:label   "설비"@ko , "Equipment"@en ;
+    rdfs:comment "압연 설비. FACTB92 테이블. 최대 10계층 계층구조(CLCODE1~10)."@ko .
+    # ISO 13306: '아이템(item)' 개념에 대응
+
+
+# ── 1-3. 생산 공정작업실적 (MES: OM_DATA_WK) ─────────────────────────────────
+
+:WorkExecution
+    a owl:Class ;
+    rdfs:label   "공정작업실적"@ko , "WorkExecution"@en ;
+    rdfs:comment "코일 1개의 특정 공정 처리 실적. OM_DATA_WK 1행 = Individual 1개."@ko .
+    # ISA-95: ProductionResponse 개념에 대응
+
+
+# ── 1-4. 공정 부적합/불량 (MES: OM_WIP_REJECT) ───────────────────────────────
+
+:QualityDefect
+    a owl:Class ;
+    rdfs:label   "공정부적합"@ko , "QualityDefect"@en ;
+    rdfs:comment "코일에서 발생한 품질 이상. OM_WIP_REJECT 테이블."@ko .
+
+
+# ── 1-5. 조업 휴지 이벤트 (MES: OM_LINEOFF_HIS) ─────────────────────────────
+
+:DowntimeEvent
+    a owl:Class ;
+    rdfs:label   "조업휴지"@ko , "DowntimeEvent"@en ;
+    rdfs:comment "라인 가동 중단 이벤트. OM_LINEOFF_HIS 테이블."@ko .
+
+
+# ── 1-6. 고장 이벤트 (CMMS: FACTB05) ────────────────────────────────────────
+
+:FailureEvent
+    a owl:Class ;
+    rdfs:label   "고장이벤트"@ko , "FailureEvent"@en ;
+    rdfs:comment "설비에서 발생한 고장. FACTB05 테이블."@ko .
+    # ISO 13306: 'failure' 개념에 대응
+
+
+# ── 1-7. 유지보수 작업 (CMMS: FACTB03) ──────────────────────────────────────
+
+:MaintenanceWork
+    a owl:Class ;
+    rdfs:label   "유지보수작업"@ko , "MaintenanceWork"@en ;
+    rdfs:comment "설비에 수행된 유지보수 작업 실적. FACTB03 테이블."@ko .
+    # ISO 13306: 'maintenance' 개념에 대응
+
+
+# ── 1-8. 점검 항목 (CMMS: FACTB03_3) ────────────────────────────────────────
+
+:InspectionItem
+    a owl:Class ;
+    rdfs:label   "점검항목"@ko , "InspectionItem"@en ;
+    rdfs:comment "유지보수 작업의 세부 점검/측정 항목. FACTB03_3 테이블."@ko .
+
+
+# ── 1-9. 패스별 센서 집계 (ICS: das_mach_data) ───────────────────────────────
+
+:SensorData
+    a owl:Class ;
+    rdfs:label   "패스센서집계"@ko , "SensorData"@en ;
+    rdfs:comment "압연 패스별 집계 센서 데이터 (MAX/AVG/MIN). das_mach_data 테이블."@ko ;
+    rdfs:subClassOf sosa:ObservationCollection .  # W3C SSN/SOSA 표준 정렬
+
+
+# ── 1-10. 원시 센서 측정값 (ICS: das_mach_2crm) ──────────────────────────────
+
+:RawSensorReading
+    a owl:Class ;
+    rdfs:label   "원시센서값"@ko , "RawSensorReading"@en ;
+    rdfs:comment "시계열 센서 원시 측정값 (159컬럼). das_mach_2crm 테이블."@ko ;
+    rdfs:subClassOf sosa:Observation .  # W3C SSN/SOSA 표준 정렬
+
+
+# ── 1-11. 공통 코드 (MES: ZM_CODE) ──────────────────────────────────────────
+
+:CodeConcept
+    a owl:Class ;
+    rdfs:label   "공통코드"@ko , "CodeConcept"@en ;
+    rdfs:comment "강종코드, 부적합원인코드 등 공통 코드 마스터. ZM_CODE 테이블."@ko ;
+    rdfs:subClassOf skos:Concept .  # SKOS 코드 체계로 표현
+
+
+# =============================================================================
+# 2. Object Properties (클래스 간 관계)
+# =============================================================================
+
+# ── 코일 중심 관계 ─────────────────────────────────────────────────────────────
+
+:processedBy
+    a owl:ObjectProperty ;
+    rdfs:label   "공정작업실적으로처리됨"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   :WorkExecution ;
+    rdfs:comment "코일이 어떤 공정작업으로 처리되었는지. COIL_NO 연결." .
+
+:hasDefect
+    a owl:ObjectProperty ;
+    rdfs:label   "부적합발생"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   :QualityDefect ;
+    rdfs:comment "코일에 발생한 품질 부적합. COIL_NO + RSTPNT_ODN 연결." .
+
+:measuredBy
+    a owl:ObjectProperty ;
+    rdfs:label   "센서집계로측정됨"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   :SensorData ;
+    rdfs:comment "코일의 압연 공정 중 수집된 패스별 집계 센서 데이터. COIL_NO + PRC_CD 연결." .
+
+# 코일 계보 (PROV-O 활용)
+:wasDerivedFrom
+    a owl:ObjectProperty ;
+    rdfs:label   "파생출처"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   :Coil ;
+    rdfs:comment "코일 계보 추적. HOTCOI_NO → MOCOIL_NO → COIL_NO 순서."@ko ;
+    rdfs:subPropertyOf prov:wasDerivedFrom .
+
+
+# ── 공정작업실적 관련 관계 ─────────────────────────────────────────────────────
+
+:causedDowntime
+    a owl:ObjectProperty ;
+    rdfs:label   "조업휴지유발"@ko ;
+    rdfs:domain  :WorkExecution ;
+    rdfs:range   :DowntimeEvent ;
+    rdfs:comment "공정 작업 중 발생한 조업 휴지. PRC_CD + 시간범위 overlap 기반 연결." .
+
+# ⚠️ MES-CMMS 연결 (미확인 — 롤번호 ↔ FACCODE 매핑 검증 후 사용)
+:usedEquipment
+    a owl:ObjectProperty ;
+    rdfs:label   "사용설비"@ko ;
+    rdfs:domain  :WorkExecution ;
+    rdfs:range   :Equipment ;
+    rdfs:comment "【미확인】 작업에 사용된 설비. OM_DATA_WK.TOPBUR/IMR/WR_NO ↔ FACTB92.FACCODE 경로. 실제 값 비교 후 확정 필요."@ko .
+
+
+# ── 설비 중심 관계 ─────────────────────────────────────────────────────────────
+
+:hasSubEquipment
+    a owl:ObjectProperty , owl:TransitiveProperty ;
+    rdfs:label   "하위설비보유"@ko ;
+    rdfs:domain  :Equipment ;
+    rdfs:range   :Equipment ;
+    rdfs:comment "설비 계층구조. FACTB92.CLCODE1~10 (최대 10계층)." .
+
+:hasFailure
+    a owl:ObjectProperty ;
+    rdfs:label   "고장발생"@ko ;
+    rdfs:domain  :Equipment ;
+    rdfs:range   :FailureEvent ;
+    rdfs:comment "설비에 발생한 고장. FACCODE 연결." .
+
+:hasMaintenance
+    a owl:ObjectProperty ;
+    rdfs:label   "유지보수수행"@ko ;
+    rdfs:domain  :Equipment ;
+    rdfs:range   :MaintenanceWork ;
+    rdfs:comment "설비에 수행된 유지보수 작업. FACCODE 연결." .
+
+:triggeredMaintenance
+    a owl:ObjectProperty ;
+    rdfs:label   "유지보수유발"@ko ;
+    rdfs:domain  :FailureEvent ;
+    rdfs:range   :MaintenanceWork ;
+    rdfs:comment "고장이 유발한 유지보수 작업. FACTB03.MCODE_FACTB05 연결." .
+
+
+# ── 유지보수 관련 관계 ─────────────────────────────────────────────────────────
+
+:hasInspectionItem
+    a owl:ObjectProperty ;
+    rdfs:label   "점검항목보유"@ko ;
+    rdfs:domain  :MaintenanceWork ;
+    rdfs:range   :InspectionItem ;
+    rdfs:comment "유지보수 작업의 세부 점검 항목. FACTB03_3.MCODE_FACTB03 연결." .
+
+
+# ── 센서 관련 관계 ─────────────────────────────────────────────────────────────
+
+:detailedSensor
+    a owl:ObjectProperty ;
+    rdfs:label   "원시센서참조"@ko ;
+    rdfs:domain  :SensorData ;
+    rdfs:range   :RawSensorReading ;
+    rdfs:comment "패스 집계 데이터에 대응하는 원시 센서 측정값. COIL_NO + 시간범위 연결." .
+
+
+# ── 코드 참조 관계 ─────────────────────────────────────────────────────────────
+
+:hasCodeValue
+    a owl:ObjectProperty ;
+    rdfs:label   "코드값참조"@ko ;
+    rdfs:range   :CodeConcept ;
+    rdfs:comment "강종코드, 부적합원인코드 등 ZM_CODE 참조." .
+
+
+# =============================================================================
+# 3. Data Properties (속성값)
+# =============================================================================
+
+# ── 3-1. 코일 속성 (PM_COIL_MAST) ────────────────────────────────────────────
+
+:coilNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "코일번호"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "COIL_NO — MES/ICS 전체 연결 핵심 키." .
+
+:lotNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "로트번호"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "LOT_NO" .
+
+:hotCoilNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "열연코일번호"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "HOTCOI_NO — 원소재 열연 코일 번호. 계보 추적 시작점." .
+
+:motherCoilNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "모코일번호"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "MOCOIL_NO — 분할 전 모(母)코일 번호." .
+
+:steelCode
+    a owl:DatatypeProperty ;
+    rdfs:label   "강종코드"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "STL_CD — ZM_CODE 참조 코드." .
+
+:targetThickness
+    a owl:DatatypeProperty ;
+    rdfs:label   "목표두께(mm)"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:decimal .
+
+:targetWidth
+    a owl:DatatypeProperty ;
+    rdfs:label   "목표폭(mm)"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:decimal .
+
+:orderNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "주문번호"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "ORD_NO" .
+
+:processOrderNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "공정차수"@ko ;
+    rdfs:domain  :Coil ;
+    rdfs:range   xsd:integer ;
+    rdfs:comment "RSTPNT_ODN — 복합키 구성 요소. 같은 코일이 같은 공정을 반복할 때 차수 구분." .
+
+
+# ── 3-2. 공정작업실적 속성 (OM_DATA_WK) ──────────────────────────────────────
+
+:processCode
+    a owl:DatatypeProperty ;
+    rdfs:label   "공정코드"@ko ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "PRC_CD — MES ↔ ICS(das_mach_data) 연결 키." .
+
+:workStartDt
+    a owl:DatatypeProperty ;
+    rdfs:label   "작업시작일시"@ko ;
+    rdfs:domain  :WorkExecution ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "WRKSTA_DT" .
+
+:workEndDt
+    a owl:DatatypeProperty ;
+    rdfs:label   "작업종료일시"@ko ;
+    rdfs:domain  :WorkExecution ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "WRKEND_DT" .
+
+:calYmd
+    a owl:DatatypeProperty ;
+    rdfs:label   "계상일"@ko ;
+    rdfs:range   xsd:date ;
+    rdfs:comment "CAL_YMD — 일별 집계 연결 기준." .
+
+# 롤 번호 (MES-CMMS 연결 후보 — 검증 필요)
+:topBackupRollNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "상부백업롤번호"@ko ;
+    rdfs:domain  :WorkExecution ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "TOPBUR_NO — FACTB92.FACCODE 매핑 검증 후 :usedEquipment 관계로 전환 예정." .
+
+:topIntermediateRollNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "상부중간롤번호"@ko ;
+    rdfs:domain  :WorkExecution ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "TOPIMR_NO" .
+
+:topWorkRollNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "상부작업롤번호"@ko ;
+    rdfs:domain  :WorkExecution ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "TOPWR_NO" .
+
+
+# ── 3-3. 품질 부적합 속성 (OM_WIP_REJECT) ────────────────────────────────────
+
+:defectReasonCode
+    a owl:DatatypeProperty ;
+    rdfs:label   "부적합원인코드"@ko ;
+    rdfs:domain  :QualityDefect ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "NACRSN_CD — ZM_CODE 참조." .
+
+:defectDecisionCode
+    a owl:DatatypeProperty ;
+    rdfs:label   "판정코드"@ko ;
+    rdfs:domain  :QualityDefect ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "NACDCS_CD — 부적합 판정 결과." .
+
+
+# ── 3-4. 조업 휴지 속성 (OM_LINEOFF_HIS) ─────────────────────────────────────
+
+:downtimeStartDt
+    a owl:DatatypeProperty ;
+    rdfs:label   "휴지시작일시"@ko ;
+    rdfs:domain  :DowntimeEvent ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "STA_DT" .
+
+:downtimeEndDt
+    a owl:DatatypeProperty ;
+    rdfs:label   "휴지종료일시"@ko ;
+    rdfs:domain  :DowntimeEvent ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "END_DT" .
+
+:downtimeReason
+    a owl:DatatypeProperty ;
+    rdfs:label   "휴지원인"@ko ;
+    rdfs:domain  :DowntimeEvent ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "PAURSN" .
+
+
+# ── 3-5. 설비 속성 (FACTB92) ─────────────────────────────────────────────────
+
+:facCode
+    a owl:DatatypeProperty ;
+    rdfs:label   "설비코드"@ko ;
+    rdfs:domain  :Equipment ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "FACCODE — CMMS 4개 테이블 연결 핵심 키." .
+
+:clCode1  a owl:DatatypeProperty ; rdfs:label "분류코드1"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string ; rdfs:comment "CLCODE1 — 설비 계층 1단계." .
+:clCode2  a owl:DatatypeProperty ; rdfs:label "분류코드2"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string .
+:clCode3  a owl:DatatypeProperty ; rdfs:label "분류코드3"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string .
+:clCode4  a owl:DatatypeProperty ; rdfs:label "분류코드4"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string .
+:clCode5  a owl:DatatypeProperty ; rdfs:label "분류코드5"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string .
+:clCode6  a owl:DatatypeProperty ; rdfs:label "분류코드6"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string .
+:clCode7  a owl:DatatypeProperty ; rdfs:label "분류코드7"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string .
+:clCode8  a owl:DatatypeProperty ; rdfs:label "분류코드8"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string .
+:clCode9  a owl:DatatypeProperty ; rdfs:label "분류코드9"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string .
+:clCode10 a owl:DatatypeProperty ; rdfs:label "분류코드10"@ko ; rdfs:domain :Equipment ; rdfs:range xsd:string ; rdfs:comment "CLCODE10 — 설비 계층 최하단 (10계층)." .
+
+:routingCode
+    a owl:DatatypeProperty ;
+    rdfs:label   "공정라우팅코드"@ko ;
+    rdfs:domain  :Equipment ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "ROUTING_CODE — MES PRC_CD와 형식 불일치 확인됨. 직접 연결 불가 (data_join.md 참조)." .
+
+
+# ── 3-6. 고장 이벤트 속성 (FACTB05) ─────────────────────────────────────────
+
+:failureOccurrenceDate
+    a owl:DatatypeProperty ;
+    rdfs:label   "고장발생일시"@ko ;
+    rdfs:domain  :FailureEvent ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "OCCU_DATE" .
+
+:failureEndDate
+    a owl:DatatypeProperty ;
+    rdfs:label   "고장종료일시"@ko ;
+    rdfs:domain  :FailureEvent ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "END_DATE" .
+
+:failurePhenomenon
+    a owl:DatatypeProperty ;
+    rdfs:label   "고장현상"@ko ;
+    rdfs:domain  :FailureEvent ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "PHENOMENON — 비정형 텍스트. 추후 NLP 구조화 대상." .
+
+:failureCause
+    a owl:DatatypeProperty ;
+    rdfs:label   "고장원인"@ko ;
+    rdfs:domain  :FailureEvent ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "CAUSE — 비정형 텍스트. 추후 NLP 구조화 대상." .
+
+
+# ── 3-7. 유지보수 작업 속성 (FACTB03) ────────────────────────────────────────
+
+:maintenanceStartDate
+    a owl:DatatypeProperty ;
+    rdfs:label   "작업시작일시"@ko ;
+    rdfs:domain  :MaintenanceWork ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "WORK_S_DATE" .
+
+:maintenanceEndDate
+    a owl:DatatypeProperty ;
+    rdfs:label   "작업종료일시"@ko ;
+    rdfs:domain  :MaintenanceWork ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "WORK_E_DATE" .
+
+
+# ── 3-8. 점검 항목 속성 (FACTB03_3) ──────────────────────────────────────────
+
+:measurementName
+    a owl:DatatypeProperty ;
+    rdfs:label   "측정점명"@ko ;
+    rdfs:domain  :InspectionItem ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "MEA_NAME" .
+
+:judgement
+    a owl:DatatypeProperty ;
+    rdfs:label   "판단기준"@ko ;
+    rdfs:domain  :InspectionItem ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "JUDGEMENT" .
+
+
+# ── 3-9. 패스센서집계 속성 (das_mach_data) ───────────────────────────────────
+
+:passNo
+    a owl:DatatypeProperty ;
+    rdfs:label   "패스번호"@ko ;
+    rdfs:domain  :SensorData ;
+    rdfs:range   xsd:integer ;
+    rdfs:comment "PASS_NO — 압연 패스 차수." .
+
+:thicknessMax
+    a owl:DatatypeProperty ;
+    rdfs:label   "두께최대(mm)"@ko ;
+    rdfs:domain  :SensorData ;
+    rdfs:range   xsd:decimal .
+
+:thicknessAvg
+    a owl:DatatypeProperty ;
+    rdfs:label   "두께평균(mm)"@ko ;
+    rdfs:domain  :SensorData ;
+    rdfs:range   xsd:decimal .
+
+:thicknessMin
+    a owl:DatatypeProperty ;
+    rdfs:label   "두께최소(mm)"@ko ;
+    rdfs:domain  :SensorData ;
+    rdfs:range   xsd:decimal .
+
+:speedMax
+    a owl:DatatypeProperty ;
+    rdfs:label   "속도최대(mpm)"@ko ;
+    rdfs:domain  :SensorData ;
+    rdfs:range   xsd:decimal .
+
+:speedAvg
+    a owl:DatatypeProperty ;
+    rdfs:label   "속도평균(mpm)"@ko ;
+    rdfs:domain  :SensorData ;
+    rdfs:range   xsd:decimal .
+
+:lengthMax
+    a owl:DatatypeProperty ;
+    rdfs:label   "길이최대(m)"@ko ;
+    rdfs:domain  :SensorData ;
+    rdfs:range   xsd:decimal .
+
+
+# ── 3-10. 원시 센서 측정값 속성 (das_mach_2crm) ──────────────────────────────
+
+:observationTime
+    a owl:DatatypeProperty ;
+    rdfs:label   "측정시각"@ko ;
+    rdfs:domain  :RawSensorReading ;
+    rdfs:range   xsd:dateTime ;
+    rdfs:comment "TIME — 시계열 기준." ;
+    rdfs:subPropertyOf sosa:resultTime .
+
+:rollForce
+    a owl:DatatypeProperty ;
+    rdfs:label   "롤포스(kN)"@ko ;
+    rdfs:domain  :RawSensorReading ;
+    rdfs:range   xsd:decimal .
+
+:tension
+    a owl:DatatypeProperty ;
+    rdfs:label   "장력(kN)"@ko ;
+    rdfs:domain  :RawSensorReading ;
+    rdfs:range   xsd:decimal .
+
+:rollingSpeed
+    a owl:DatatypeProperty ;
+    rdfs:label   "압연속도(mpm)"@ko ;
+    rdfs:domain  :RawSensorReading ;
+    rdfs:range   xsd:decimal .
+
+:temperature
+    a owl:DatatypeProperty ;
+    rdfs:label   "온도(℃)"@ko ;
+    rdfs:domain  :RawSensorReading ;
+    rdfs:range   xsd:decimal .
+
+:pressure
+    a owl:DatatypeProperty ;
+    rdfs:label   "압력(MPa)"@ko ;
+    rdfs:domain  :RawSensorReading ;
+    rdfs:range   xsd:decimal .
+
+# 나머지 159개 컬럼 중 대표적인 것만 선언. 전체는 das_mach_2crm 컬럼 목록 확정 후 추가.
+
+
+# ── 3-11. 공통 코드 속성 (ZM_CODE) ──────────────────────────────────────────
+
+:majorId
+    a owl:DatatypeProperty ;
+    rdfs:label   "대분류ID"@ko ;
+    rdfs:domain  :CodeConcept ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "MAJOR_ID" ;
+    rdfs:subPropertyOf skos:notation .
+
+:minorId
+    a owl:DatatypeProperty ;
+    rdfs:label   "소분류ID"@ko ;
+    rdfs:domain  :CodeConcept ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "MINOR_ID" ;
+    rdfs:subPropertyOf skos:notation .
+
+:minorName
+    a owl:DatatypeProperty ;
+    rdfs:label   "소분류명"@ko ;
+    rdfs:domain  :CodeConcept ;
+    rdfs:range   xsd:string ;
+    rdfs:comment "MINOR_NAM" ;
+    rdfs:subPropertyOf skos:prefLabel .
+
+
+# =============================================================================
+# 4. 제약 조건 (Axioms)
+# =============================================================================
+
+# 코일 계보: 함수형 속성 (모코일은 1개)
+:wasDerivedFrom
+    a owl:FunctionalProperty .
+
+# 설비 계층: 비재귀 보장 (자기 자신의 하위 설비가 될 수 없음)
+:hasSubEquipment
+    a owl:IrreflexiveProperty .
+
+# 코일번호 + 공정차수 조합이 WorkExecution의 식별자
+# (주석: OWL에서 복합 unique key는 직접 표현 어려움 — ArangoDB 인덱스로 구현)
+
+
+# =============================================================================
+# 5. 예시 Individual (샘플 — 실제 데이터 연결 전 구조 확인용)
+# =============================================================================
+
+# 예시 코일
+:coil_C240101001
+    a :Coil ;
+    :coilNo         "C240101001" ;
+    :steelCode      "SPCC" ;
+    :targetThickness 0.5 ;
+    :targetWidth    1000.0 ;
+    :processedBy    :work_C240101001_2CRM ;
+    :hasDefect      :defect_C240101001_D01 .
+
+# 예시 공정작업실적
+:work_C240101001_2CRM
+    a :WorkExecution ;
+    :coilNo        "C240101001" ;
+    :processCode   "2CRM" ;
+    :workStartDt   "2024-01-01T08:00:00"^^xsd:dateTime ;
+    :workEndDt     "2024-01-01T09:30:00"^^xsd:dateTime .
+
+# 예시 품질 부적합
+:defect_C240101001_D01
+    a :QualityDefect ;
+    :coilNo           "C240101001" ;
+    :defectReasonCode "THK001" ;
+    :defectDecisionCode "REJECT" .
+
+# 예시 설비 (2단계 계층)
+:equip_2CRM
+    a :Equipment ;
+    :facCode  "2CRM-MAIN" ;
+    :clCode1  "ROLL_MILL" ;
+    :clCode2  "2CRM" .
+
+:equip_2CRM_S1_WR
+    a :Equipment ;
+    :facCode  "2CRM-S1-WR-TOP" ;
+    :clCode1  "ROLL_MILL" ;
+    :clCode2  "2CRM" ;
+    :clCode3  "STAND1" ;
+    :clCode4  "WORK_ROLL" .
+
+:equip_2CRM rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty :hasSubEquipment ;
+    owl:hasValue :equip_2CRM_S1_WR
+] .
