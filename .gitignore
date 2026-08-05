@@ -1,0 +1,10 @@
+# 업무 관련 폴더 (Study repo에 포함하지 않음)
+Archive/
+PRD/
+dk_table_layout/
+
+# 임시 파일
+*.tmp
+*.log
+Thumbs.db
+.DS_Store
